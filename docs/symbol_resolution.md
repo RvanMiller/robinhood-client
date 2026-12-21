@@ -34,10 +34,7 @@ Symbol resolution can be disabled for better performance when symbols aren't nee
 
 ```python
 # Disable symbol resolution
-request = StockOrdersRequest(
-    account_number="your_account",
-    resolve_symbols=False
-)
+request = StockOrdersRequest(account_number="your_account", resolve_symbols=False)
 orders = client.get_stock_orders(request)
 
 for order in orders:
@@ -181,9 +178,9 @@ for order in result:
 ```python
 # For high-volume processing, disable symbol resolution
 request = StockOrdersRequest(
-    account_number="your_account_number", 
+    account_number="your_account_number",
     resolve_symbols=False,
-    page_size=100  # Larger page size for fewer API calls
+    page_size=100,  # Larger page size for fewer API calls
 )
 
 result = client.get_stock_orders(request)
@@ -198,8 +195,7 @@ for order in result:
 ```python
 # Get orders without automatic resolution
 request = StockOrdersRequest(
-    account_number="your_account_number",
-    resolve_symbols=False
+    account_number="your_account_number", resolve_symbols=False
 )
 result = client.get_stock_orders(request)
 

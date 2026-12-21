@@ -37,6 +37,7 @@ class OrderState(Enum):
     FILLED = "filled"
     REJECTED = "rejected"
     PARTIALLY_FILLED_REST_CANCELLED = "partially_filled_rest_cancelled"
+    FAILED = "failed"
     # TODO: Add others
 
 

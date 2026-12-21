@@ -38,7 +38,7 @@ pip install robinhood-client
 poetry add robinhood-client
 ```
 
-Also be sure that Python 3.10 or higher is installed. If you need to install python you can download it from [Python.org](https://www.python.org/downloads/).
+Also be sure that Python 3.11 or higher is installed. If you need to install python you can download it from [Python.org](https://www.python.org/downloads/).
 
 ## Basic Usage
 
@@ -56,11 +56,7 @@ orders_client = OrdersDataClient(session_storage=session_storage)
 
 # Login with MFA support
 totp = pyotp.TOTP("your_mfa_secret").now()
-orders_client.login(
-    username="your_username", 
-    password="your_password", 
-    mfa_code=totp
-)
+orders_client.login(username="your_username", password="your_password", mfa_code=totp)
 
 # Get stock orders with pagination support
 request = StockOrdersRequest(account_number="your_account_number", page_size=10)
@@ -145,7 +141,7 @@ import logging
 # Set custom log level and optionally log to a file
 configure_logging(
     level=logging.DEBUG,  # More detailed logs
-    log_file="robinhood.log"  # Also write logs to this file
+    log_file="robinhood.log",  # Also write logs to this file
 )
 ```
 

@@ -30,7 +30,7 @@ result = client.get_stock_orders(request)
 
 # Access current page
 current_orders = result.results  # List[StockOrder]
-next_url = result.next          # Optional[str] 
+next_url = result.next  # Optional[str]
 previous_url = result.previous  # Optional[str]
 
 print(f"Current page has {len(current_orders)} orders")
@@ -156,7 +156,7 @@ result = client.get_stock_orders(request)
 for order in result:
     process_order(order)
 
-# Or manual pagination  
+# Or manual pagination
 cursor = result.cursor()
 while cursor.has_next():
     page = cursor.next()
