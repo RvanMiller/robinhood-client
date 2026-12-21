@@ -1,10 +1,14 @@
 # CI/CD Setup Guide
 
-This repository uses GitHub Actions for Continuous Integration and automated publishing to Test PyPI.
+This repository uses GitHub Actions for Continuous Integration, automated publishing to Test PyPI, and tag-driven releases to PyPI.
+
+There are two workflows:
+- `ci-publish.yml`: tests every PR and publishes each merge to `main` to Test PyPI
+- `pypi-release.yml`: publishes to PyPI and creates the GitHub Release when a version tag is pushed (see [Releasing](#releasing))
 
 ## Workflow Overview
 
-The CI/CD pipeline consists of two main jobs:
+`ci-publish.yml` consists of two jobs:
 
 ### 1. Test Job
 - **Triggers**: On pull requests to `main` and pushes to `main`
@@ -34,8 +38,8 @@ This repository uses PyPI's Trusted Publishing feature, which eliminates the nee
 **No secrets configuration required!** The workflow uses trusted publishing with the following setup:
 - Publisher: GitHub Actions
 - Repository: `RvanMiller/robinhood-client` 
-- Workflow: `ci-publish.yml`
-- Environment: Not specified (publishes from main branch)
+- Workflow: `ci-publish.yml` (Test PyPI) and `pypi-release.yml` (PyPI)
+- Environment: Not specified
 
 ## How It Works
 
@@ -88,24 +92,36 @@ poetry build
 ls dist/
 ```
 
-## Version Management
+## Releasing
 
-To publish a new version:
-1. Update the version in `pyproject.toml`
-2. Create a PR with your changes
-3. After the PR is reviewed and merged, the package will automatically be published to Test PyPI
+Releases are cut by pushing a version tag. There is no need to create the release manually on GitHub.
+
+1. Bump `version` in `pyproject.toml` (following [Semantic Versioning](https://semver.org)) as part of a PR, and merge it. The merge publishes that version to Test PyPI.
+2. Tag the merged commit on `main` with the matching version, prefixed with `v`, and push the tag:
+   ```bash
+   git checkout main && git pull
+   git tag v1.2.3
+   git push origin v1.2.3
+   ```
+3. The tag push runs `pypi-release.yml`, which:
+   - builds the package and publishes it to PyPI
+   - creates a GitHub Release for the tag with auto-generated release notes
+
+Notes:
+- The tag must match the pattern `v*.*.*` to trigger the workflow, and should match the version in `pyproject.toml` (e.g. version `1.2.3` → tag `v1.2.3`).
+- Release notes are generated from the pull requests merged since the previous tag. Commits pushed directly to `main` without a PR won't appear in them.
+- The GitHub Release is created only after the PyPI publish succeeds. If publishing fails, fix the problem and re-run the workflow from the Actions tab.
+- To edit the notes after the fact, edit the release on the GitHub Releases page.
 
 ## Test PyPI vs PyPI
 
-Currently configured for **Test PyPI** with trusted publishing:
-- Test PyPI URL: https://test.pypi.org/
-- Package URL will be: https://test.pypi.org/project/robinhood-client/
-- Authentication: GitHub OIDC (no tokens needed)
+| | Test PyPI | PyPI |
+|---|---|---|
+| Workflow | `ci-publish.yml` | `pypi-release.yml` |
+| Trigger | Push to `main` (PR merge) | Push of a `v*.*.*` tag |
+| Package URL | https://test.pypi.org/project/robinhood-client/ | https://pypi.org/project/robinhood-client/ |
 
-When ready for production, you can:
-1. Configure trusted publishing for production PyPI in your PyPI account settings
-2. Change the `repository-url` in the workflow from Test PyPI to production PyPI (remove the repository-url line entirely)
-3. The same trusted publishing setup will work for production PyPI
+Both use trusted publishing via GitHub OIDC, so no API tokens are needed.
 
 ## Troubleshooting
 
@@ -114,10 +130,11 @@ When ready for production, you can:
 - Run tests locally to debug: `poetry run pytest tests/unit/ -v`
 
 ### Publishing Failing
-- Verify that trusted publishing is correctly configured in your Test PyPI account settings
+- Verify that trusted publishing is correctly configured in your Test PyPI or PyPI account settings, for the matching workflow file
 - Ensure the repository name, workflow name, and branch match your trusted publishing configuration
-- Check that the version in `pyproject.toml` hasn't been published before
+- Check that the version in `pyproject.toml` hasn't been published to PyPI before (Test PyPI skips versions that already exist, so merges without a version bump don't fail)
 - Verify that the package name `robinhood-client` is available on Test PyPI
+- If the PyPI publish succeeded but no GitHub Release was created, make sure `pypi-release.yml` has `contents: write` permissions
 - Make sure the workflow has `id-token: write` permissions
 
 ### Linting Errors
