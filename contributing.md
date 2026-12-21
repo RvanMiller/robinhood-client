@@ -16,7 +16,7 @@ This library is designed to provide a Python interface for functionality availab
 
 1. **Pull Requests**: Unit tests run automatically on all PR pushes
 2. **Merge to Main**: Accepted PRs trigger automatic release to Test PyPI
-3. **Production Release**: After validation on Test PyPI and successful integration tests (run by project maintainers), packages are published to official PyPI via GitHub releases
+3. **Production Release**: After validation on Test PyPI and successful integration tests (run by project maintainers), maintainers push a version tag, which publishes to PyPI and creates the GitHub Release with auto-generated notes (see [Releasing](docs/ci-setup.md#releasing))
 
 ## Pull Request Process
 
