@@ -6,8 +6,8 @@ from unittest.mock import patch, MagicMock
 
 
 from robinhood_client.common.clients import BaseClient, BaseOAuthClient
-from robinhood_client.common.session import SessionStorage
-from robinhood_client.common.exceptions import AuthenticationError
+from robinhood_client.common.session import AuthSession, SessionStorage
+from robinhood_client.common.exceptions import AuthenticationError, RobinhoodAPIError
 from robinhood_client.common.constants import BASE_API_URL, API_LOGIN_URL
 
 
@@ -63,19 +63,44 @@ class TestBaseClient(unittest.TestCase):
 
     @patch("requests.Session.get")
     def test_request_get_error(self, mock_get):
-        """Test GET request with an error."""
-        # Arrange
-        mock_get.side_effect = Exception("Connection error")
+        """Test GET request with no response."""
+        mock_get.side_effect = requests.ConnectionError("Connection error")
 
-        # Act
-        with self.assertLogs(level="ERROR") as log:
+        for json_response in (True, False):
+            with self.assertRaisesRegex(RobinhoodAPIError, "Connection error") as e:
+                self.client.request_get(
+                    "http://example.com", json_response=json_response
+                )
+            self.assertIsNone(e.exception.response)
+
+    @patch("requests.Session.get")
+    def test_request_get_error_status(self, mock_get):
+        """Test GET request with an error status."""
+        response = requests.Response()
+        response.status_code = 404
+        response._content = b'{"detail":"Not found."}'
+        mock_get.return_value = response
+
+        with self.assertRaisesRegex(RobinhoodAPIError, "Not found.*Status: 404") as e:
             self.client.request_get("http://example.com")
+        self.assertIs(e.exception.response, response)
 
-        # Assert
-        self.assertIn(
-            "ERROR:robinhood_client.common.clients:Error in BaseClient request_get",
-            log.output[0],
+        # The caller handles the status itself when it asks for the response
+        self.assertIs(
+            self.client.request_get("http://example.com", json_response=False),
+            response,
         )
+
+    @patch("requests.Session.get")
+    def test_request_get_not_json(self, mock_get):
+        """Test GET request with a response that isn't JSON."""
+        response = requests.Response()
+        response.status_code = 200
+        response._content = b"<html>"
+        mock_get.return_value = response
+
+        with self.assertRaisesRegex(RobinhoodAPIError, "isn't JSON"):
+            self.client.request_get("http://example.com")
 
     @patch("requests.Session.post")
     def test_request_post_success(self, mock_post):
@@ -423,26 +448,59 @@ class TestBaseOAuthClient(unittest.TestCase):
             log.output[0],
         )
 
-    @patch.object(BaseOAuthClient, "request_get")
-    def test_test_auth_connection_non_response_object(self, mock_request_get):
-        """Test _test_auth_connection method with non-Response object."""
-        # Arrange
-        mock_dict_response = {"status": "ok"}
-        mock_request_get.return_value = mock_dict_response
+    def _stored_session_login(self, **get):
+        """Log in with a stored session, with requests.Session.get mocked."""
+        self.session_storage.load.return_value = AuthSession("Bearer", "token")
+        with (
+            patch("requests.Session.get", **get),
+            patch("requests.Session.post") as mock_post,
+        ):
+            try:
+                self.client.login(username="test_user", password="test_pass")
+            finally:
+                # A new login can send a prompt to the user's phone, so it must never
+                # be started just because the stored session couldn't be used
+                mock_post.assert_not_called()
 
-        # Act
-        with self.assertLogs(level="DEBUG") as log:
-            result = self.client._test_auth_connection()
+    def test_login_with_stored_session_offline(self):
+        """Test that login fails if the stored session can't be checked."""
+        with self.assertRaises(RobinhoodAPIError):
+            self._stored_session_login(side_effect=requests.ConnectionError("down"))
+        self.assertFalse(self.client._is_authenticated)
 
-        # Assert
-        self.assertTrue(result)
-        mock_request_get.assert_called_once_with(
-            f"{BASE_API_URL}/accounts/", {"nonzero": "true"}, json_response=False
-        )
-        self.assertIn(
-            "DEBUG:robinhood_client.common.clients:Testing authentication connection...",
-            log.output[0],
-        )
+    def test_login_with_expired_stored_session(self):
+        """Test that an expired stored session doesn't start a new login."""
+        response = requests.Response()
+        response.status_code = 401
+        with self.assertRaises(requests.HTTPError):
+            self._stored_session_login(return_value=response)
+        self.assertFalse(self.client._is_authenticated)
+
+    @patch("robinhood_client.common.clients.time.sleep")
+    def test_device_approval_retries_failed_requests(self, _):
+        """Test that waiting for approval survives a failed request."""
+        validated = {
+            "context": {
+                "sheriff_challenge": {
+                    "type": "sms",
+                    "status": "validated",
+                    "id": "challenge123",
+                }
+            }
+        }
+        approved = {"type_context": {"result": "workflow_status_approved"}}
+        with (
+            patch.object(
+                self.client,
+                "request_get",
+                side_effect=[RobinhoodAPIError("down"), validated],
+            ) as mock_get,
+            patch.object(
+                self.client, "request_post", side_effect=[{"id": "m1"}, approved]
+            ),
+        ):
+            self.client._validate_sheriff_id("device123", "workflow123")
+        self.assertEqual(mock_get.call_count, 2)
 
     def test_logout(self):
         """Test logout method clears all session data."""

@@ -10,7 +10,7 @@ from requests import Response, Session
 from urllib.parse import urljoin
 
 from .auth import generate_device_token
-from .exceptions import AuthenticationError
+from .exceptions import AuthenticationError, RobinhoodAPIError
 from .constants import BASE_API_URL, API_LOGIN_URL
 from .session import AuthSession, SessionStorage
 
@@ -53,20 +53,35 @@ class BaseClient(ABC):
         url: str,
         params: dict = None,
         json_response: bool = True,
-    ) -> list[dict] | Response:
+    ) -> dict | Response:
+        """Make a GET request.
+
+        Args:
+            url: The URL or endpoint path
+            params: Optional query parameters
+            json_response: Whether to return the parsed JSON body. If False, the
+                Response is returned as is, even if it has an error status.
+
+        Raises:
+            RobinhoodAPIError: If there is no response, or if json_response is True and
+                the response has an error status or isn't JSON.
+        """
         logger.debug("Making GET request to %s", url)
-        res = None
         try:
-            full_url = self._join_url(url)
-            res = self._session.get(full_url, params=params)
-            res.raise_for_status()
-            if json_response:
-                return res.json()
-            else:
-                return res
-        except Exception as message:
-            logger.error("Error in BaseClient request_get: %s", message)
+            res = self._session.get(self._join_url(url), params=params)
+        except requests.RequestException as error:
+            raise RobinhoodAPIError(
+                f"No response from Robinhood for {url}: {error}"
+            ) from error
+
+        if not json_response:
             return res
+        if not res.ok:
+            raise RobinhoodAPIError(f"Request to {url} failed: {res.text}", res)
+        try:
+            return res.json()
+        except ValueError as error:
+            raise RobinhoodAPIError(f"Response from {url} isn't JSON", res) from error
 
     def request_post(
         self,
@@ -350,8 +365,7 @@ class BaseOAuthClient(BaseClient):
             {"nonzero": "true"},
             json_response=False,
         )
-        if isinstance(res, Response):
-            res.raise_for_status()
+        res.raise_for_status()
         return True
 
     def get_access_token(self):
@@ -384,10 +398,10 @@ class BaseOAuthClient(BaseClient):
 
         while time.time() - start_time < 120:  # 2-minute timeout
             time.sleep(5)
-            inquiries_response = self.request_get(inquiries_url)
-
-            if not inquiries_response:  # Handle case where response is None
-                logger.warning("Error: No response from Robinhood API. Retrying...")
+            try:
+                inquiries_response = self.request_get(inquiries_url)
+            except RobinhoodAPIError as error:
+                logger.warning("%s. Retrying...", error)
                 continue
 
             if (
