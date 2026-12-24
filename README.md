@@ -48,7 +48,7 @@ Also be sure that Python 3.11 or higher is installed. If you need to install pyt
 ```python
 from robinhood_client.common.session import FileSystemSessionStorage
 from robinhood_client.data.orders import OrdersDataClient
-from robinhood_client.data.requests import StockOrdersRequest, OptionsOrdersRequest
+from robinhood_client.data.requests import StockOrdersRequest, OptionOrdersRequest
 import pyotp
 
 # Set up session storage
@@ -73,12 +73,9 @@ for order in stock_orders.results:
 for order in stock_orders:
     print(f"Order {order.id}: {order.state}")
 
-# Options client usage
-options_client = OptionsDataClient(session_storage=session_storage)
-options_client.login(username="your_username", password="your_password", mfa_code=totp)
-
-options_request = OptionsOrdersRequest(account_number="your_account_number")
-options_orders = options_client.get_options_orders(options_request)
+# Get options orders using the same client
+options_request = OptionOrdersRequest(account_number="your_account_number")
+options_orders = orders_client.get_options_orders(options_request)
 
 for order in options_orders.results:
     print(f"Options order: {order.chain_symbol} - ${order.premium}")
