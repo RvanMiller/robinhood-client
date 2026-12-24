@@ -9,7 +9,7 @@
 - [ ] Account Profiles
 
 ### Retrieving Market Data
-- [ ] Retrieve Stock Data
+- [x] Retrieve Stock Data
 - [ ] Retrieve Options Data
 - [ ] Retrieve Crypto Data
 

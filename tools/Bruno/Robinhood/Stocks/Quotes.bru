@@ -1,0 +1,25 @@
+meta {
+  name: Quotes
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{base_url}}/quotes/?symbols=AAPL,MSFT
+  body: none
+  auth: inherit
+}
+
+params:query {
+  symbols: AAPL,MSFT
+}
+
+settings {
+  encodeUrl: true
+}
+
+docs {
+  Does not require auth.
+  
+  Symbols must be upper case. Unknown symbols are `null` in the results.
+}

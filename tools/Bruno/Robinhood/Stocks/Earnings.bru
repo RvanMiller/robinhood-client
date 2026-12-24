@@ -1,0 +1,23 @@
+meta {
+  name: Earnings
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{base_url}}/marketdata/earnings/?symbol=AAPL
+  body: none
+  auth: inherit
+}
+
+params:query {
+  symbol: AAPL
+}
+
+settings {
+  encodeUrl: true
+}
+
+docs {
+  Does not require auth.
+}

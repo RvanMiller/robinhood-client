@@ -1,0 +1,28 @@
+meta {
+  name: Historicals
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{base_url}}/quotes/historicals/?symbols=AAPL,MSFT&interval=hour&span=week&bounds=regular
+  body: none
+  auth: inherit
+}
+
+params:query {
+  symbols: AAPL,MSFT
+  interval: hour
+  span: week
+  bounds: regular
+}
+
+settings {
+  encodeUrl: true
+}
+
+docs {
+  Does not require auth.
+  
+  No more than 75 symbols.
+}

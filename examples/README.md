@@ -14,6 +14,9 @@ Shows how to retrieve options order data using the OptionsDataClient:
 - Use cursor pagination to iterate through all orders
 - Manual cursor navigation
 
+### `stocks_example.py`
+Shows how to retrieve stock data using the StocksDataClient. Doesn't need credentials.
+
 ## Running Examples
 
 Before running any examples, ensure you have set the required environment variables:

@@ -1,0 +1,25 @@
+meta {
+  name: Fundamentals
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{base_url}}/fundamentals/?symbols=AAPL,MSFT
+  body: none
+  auth: inherit
+}
+
+params:query {
+  symbols: AAPL,MSFT
+}
+
+settings {
+  encodeUrl: true
+}
+
+docs {
+  Does not require auth.
+  
+  No more than 100 symbols.
+}
