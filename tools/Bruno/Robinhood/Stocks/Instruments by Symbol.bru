@@ -1,0 +1,25 @@
+meta {
+  name: Instruments by Symbol
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{base_url}}/instruments/?symbols=AAPL,MSFT
+  body: none
+  auth: inherit
+}
+
+params:query {
+  symbols: AAPL,MSFT
+}
+
+settings {
+  encodeUrl: true
+}
+
+docs {
+  Does not require auth.
+  
+  Use `query` instead of `symbols` to search.
+}

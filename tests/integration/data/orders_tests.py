@@ -4,6 +4,7 @@ import os
 import pytest
 import pyotp
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from robinhood_client.common.session import FileSystemSessionStorage
 from robinhood_client.common.schema import StockOrder
@@ -110,18 +111,9 @@ def test_get_stock_orders(orders_client: OrdersDataClient, account_number: str):
             assert hasattr(first_order, field), f"Missing numeric field: {field}"
             field_value = getattr(first_order, field)
             assert field_value is not None, f"Numeric field {field} is None"
-            # Should be either string or float/int
-            assert isinstance(field_value, (str, float, int)), (
+            assert isinstance(field_value, Decimal), (
                 f"Field {field} has invalid type: {type(field_value)}"
             )
-            if isinstance(field_value, str):
-                # If string, should be convertible to float
-                try:
-                    float(field_value)
-                except ValueError:
-                    pytest.fail(
-                        f"String field {field} cannot be converted to float: {field_value}"
-                    )
 
         # Check enum fields have valid values
         from robinhood_client.common.enums import (
@@ -174,15 +166,9 @@ def test_get_stock_orders(orders_client: OrdersDataClient, account_number: str):
             assert hasattr(first_order, field), f"Missing datetime field: {field}"
             field_value = getattr(first_order, field)
             assert field_value is not None, f"Datetime field {field} is None"
-            # Should be either datetime object or string
-            if isinstance(field_value, str):
-                # If string, should be a valid datetime format
-                try:
-                    datetime.fromisoformat(field_value.replace("Z", "+00:00"))
-                except ValueError:
-                    pytest.fail(
-                        f"Datetime field {field} is not in valid ISO format: {field_value}"
-                    )
+            assert isinstance(field_value, datetime), (
+                f"Field {field} has invalid type: {type(field_value)}"
+            )
 
         # Check boolean fields
         boolean_fields = [
@@ -228,21 +214,14 @@ def test_get_stock_orders(orders_client: OrdersDataClient, account_number: str):
 
         # Business logic checks
         if hasattr(first_order, "quantity") and first_order.quantity is not None:
-            quantity_val = (
-                float(first_order.quantity)
-                if isinstance(first_order.quantity, str)
-                else first_order.quantity
+            assert first_order.quantity > 0, (
+                f"Quantity should be positive: {first_order.quantity}"
             )
-            assert quantity_val > 0, f"Quantity should be positive: {quantity_val}"
 
         if hasattr(first_order, "cumulative_quantity"):
-            cum_qty_val = (
-                float(first_order.cumulative_quantity)
-                if isinstance(first_order.cumulative_quantity, str)
-                else first_order.cumulative_quantity
-            )
-            assert cum_qty_val >= 0, (
-                f"Cumulative quantity should be non-negative: {cum_qty_val}"
+            assert first_order.cumulative_quantity >= 0, (
+                "Cumulative quantity should be non-negative: "
+                f"{first_order.cumulative_quantity}"
             )
 
         # Check that URLs are valid format
@@ -347,18 +326,9 @@ def test_get_stock_order(orders_client: OrdersDataClient, account_number: str):
         if hasattr(single_order, field):
             field_value = getattr(single_order, field)
             if field_value is not None:
-                # Should be either string or float/int
-                assert isinstance(field_value, (str, float, int)), (
+                assert isinstance(field_value, Decimal), (
                     f"Field {field} has invalid type: {type(field_value)}"
                 )
-                if isinstance(field_value, str) and field_value:
-                    # If string, should be convertible to float
-                    try:
-                        float(field_value)
-                    except ValueError:
-                        pytest.fail(
-                            f"String field {field} cannot be converted to float: {field_value}"
-                        )
 
     # Verify URLs are valid format
     url_fields = ["url", "instrument", "account", "position"]

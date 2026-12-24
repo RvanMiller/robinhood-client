@@ -7,10 +7,11 @@
 
 🚧 Under Construction 🚧
 
-This unofficial API client provides a Python interface for interacting with the Robinhood API. The code is simple to use, easy to understand, and easy to modify. With this library, you can retrieve information on stocks and options orders, manage authentication with session persistence, and work with paginated data using an intuitive cursor pattern.
+This unofficial API client provides a Python interface for interacting with the Robinhood API. The code is simple to use, easy to understand, and easy to modify. With this library, you can retrieve stock market data, retrieve information on stocks and options orders, manage authentication with session persistence, and work with paginated data using an intuitive cursor pattern.
 
 ## Current Features
 
+- **Stock Data**: Retrieve quotes, historical prices, fundamentals, earnings, analyst ratings, and instruments
 - **Stock Orders**: Retrieve and paginate through stock order history
 - **Options Orders**: Access options trading data with detailed leg information
 - **Session Management**: Persistent authentication with filesystem or AWS S3 storage
@@ -23,6 +24,8 @@ This unofficial API client provides a Python interface for interacting with the 
 This is a focused rewrite that currently supports data retrieval. Trading functionality is planned for future releases. See [roadmap.md](roadmap.md) for details.
 
 ## Versioning
+
+See the [changelog](CHANGELOG.md) for what changed in each version.
 
 This project follows [Semantic Versioning 2.0](https://semver.org). Currently in major version 0.x for initial development, which means the API and features are unstable and may change. For stable usage, please check back when version 1.x is released.
 
@@ -81,12 +84,37 @@ for order in options_orders.results:
     print(f"Options order: {order.chain_symbol} - ${order.premium}")
 ```
 
+### Stock Data
+
+Stock data doesn't currently require logging in.
+
+```python
+from robinhood_client import (
+    StockHistoricalsRequest,
+    StockQuotesRequest,
+    StocksDataClient,
+)
+
+stocks_client = StocksDataClient()
+
+for quote in stocks_client.get_quotes(StockQuotesRequest(symbols=["AAPL", "MSFT"])):
+    print(f"{quote.symbol}: ${quote.last_trade_price:.2f}")
+
+request = StockHistoricalsRequest(symbols=["AAPL"], interval="day", span="year")
+for stock in stocks_client.get_historicals(request):
+    for bar in stock.historicals:
+        print(f"{stock.symbol} {bar.begins_at}: ${bar.close_price:.2f}")
+```
+
+See [stock_data.md](docs/stock_data.md) for everything that is available.
+
 ## Examples
 
 The `examples/` directory contains working examples that demonstrate key features:
 
 - **`cursor_example.py`**: Demonstrates cursor-based pagination for retrieving large datasets
 - **`options_example.py`**: Shows options order retrieval, filtering, and data processing
+- **`stocks_example.py`**: Shows stock data retrieval (no credentials needed)
 
 To run the examples, set the required environment variables:
 

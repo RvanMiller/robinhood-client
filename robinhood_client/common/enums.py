@@ -62,3 +62,37 @@ class PositionEffect(Enum):
 
     OPEN = "open"
     CLOSE = "close"
+
+
+class HistoricalInterval(Enum):
+    """Enumeration for the length of time each historical price bar covers."""
+
+    FIFTEEN_SECONDS = "15second"
+    FIVE_MINUTES = "5minute"
+    TEN_MINUTES = "10minute"
+    HOUR = "hour"
+    DAY = "day"
+    WEEK = "week"
+    MONTH = "month"
+
+
+class HistoricalSpan(Enum):
+    """Enumeration for how far back historical prices go."""
+
+    HOUR = "hour"
+    DAY = "day"
+    WEEK = "week"
+    MONTH = "month"
+    THREE_MONTHS = "3month"
+    YEAR = "year"
+    FIVE_YEARS = "5year"
+
+
+class HistoricalBounds(Enum):
+    """Enumeration for the trading sessions that historical prices cover."""
+
+    REGULAR = "regular"
+    EXTENDED = "extended"
+    TRADING = "trading"
+    TWENTY_FOUR_FIVE = "24_5"  # 24 hours a day, 5 days a week
+    TWENTY_FOUR_SEVEN = "24_7"  # 24 hours a day, 7 days a week

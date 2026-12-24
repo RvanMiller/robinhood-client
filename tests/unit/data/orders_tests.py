@@ -1,13 +1,19 @@
 """Unit tests for the OrdersDataClient module."""
 
 import unittest
+from datetime import datetime, timezone
+from decimal import Decimal
 from unittest.mock import patch, MagicMock
 
+import requests
+
+from robinhood_client.common.exceptions import RobinhoodAPIError
 from robinhood_client.common.session import SessionStorage
 from robinhood_client.common.schema import StockOrder
 from robinhood_client.data.orders import OrdersDataClient
 from robinhood_client.data.requests import (
     StockOrderRequest,
+    StockOrdersRequest,
 )
 
 
@@ -18,6 +24,20 @@ class TestOrdersDataClient(unittest.TestCase):
         """Set up test fixtures."""
         self.session_storage = MagicMock(spec=SessionStorage)
         self.client = OrdersDataClient(session_storage=self.session_storage)
+
+    @patch("requests.Session.get")
+    def test_failed_requests_raise(self, mock_get):
+        """Test that HTTP errors aren't mistaken for order data."""
+        response = requests.Response()
+        response.status_code = 401
+        mock_get.return_value = response
+
+        with self.assertRaisesRegex(RobinhoodAPIError, "Status: 401"):
+            self.client.get_stock_order(StockOrderRequest(order_id="order123"))
+        with self.assertRaisesRegex(RobinhoodAPIError, "Status: 401"):
+            self.client.get_stock_orders(
+                StockOrdersRequest(account_number="123ABC")
+            ).results
 
     def _create_complete_order_data(self, order_id, **overrides):
         """Helper method to create complete order data for testing."""
@@ -110,7 +130,11 @@ class TestOrdersDataClient(unittest.TestCase):
         # Assert
         self.assertIsInstance(response, StockOrder)
         self.assertEqual(response.id, "order123")
-        self.assertEqual(response.quantity, "10.00000000")
+        self.assertEqual(response.quantity, Decimal("10"))
+        self.assertEqual(str(response.quantity), "10.00000000")
+        self.assertEqual(
+            response.created_at, datetime(2025, 1, 1, 12, tzinfo=timezone.utc)
+        )
         self.assertEqual(response.side, "buy")  # enum as string
         self.assertEqual(response.state, "filled")  # enum as string
 
@@ -149,8 +173,8 @@ class TestOrdersDataClient(unittest.TestCase):
         # Assert
         self.assertIsInstance(response, StockOrder)
         self.assertEqual(response.id, "order456")
-        self.assertEqual(response.quantity, "5.00000000")
-        self.assertEqual(response.price, "300.00")
+        self.assertEqual(response.quantity, Decimal("5"))
+        self.assertEqual(response.price, Decimal("300"))
         self.assertEqual(response.side, "sell")
         self.assertEqual(response.state, "cancelled")
 
