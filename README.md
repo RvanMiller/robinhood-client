@@ -25,7 +25,7 @@ This is a focused rewrite that currently supports data retrieval. Trading functi
 
 ## Versioning
 
-See the [changelog](CHANGELOG.md) for what changed in each version.
+See the [changelog](https://github.com/RvanMiller/robinhood-client/blob/main/CHANGELOG.md) for what changed in each version.
 
 This project follows [Semantic Versioning 2.0](https://semver.org). Currently in major version 0.x for initial development, which means the API and features are unstable and may change. For stable usage, please check back when version 1.x is released.
 
@@ -106,7 +106,7 @@ for stock in stocks_client.get_historicals(request):
         print(f"{stock.symbol} {bar.begins_at}: ${bar.close_price:.2f}")
 ```
 
-See [stock_data.md](docs/stock_data.md) for everything that is available.
+See [stock_data.md](https://github.com/RvanMiller/robinhood-client/blob/main/docs/stock_data.md) for everything that is available.
 
 ## Examples
 
