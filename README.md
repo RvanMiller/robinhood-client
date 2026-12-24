@@ -25,7 +25,7 @@ This is a focused rewrite that currently supports data retrieval. Trading functi
 
 ## Versioning
 
-See the [changelog](CHANGELOG.md) for what changed in each version.
+See the [changelog](https://github.com/RvanMiller/robinhood-client/blob/main/CHANGELOG.md) for what changed in each version.
 
 This project follows [Semantic Versioning 2.0](https://semver.org). Currently in major version 0.x for initial development, which means the API and features are unstable and may change. For stable usage, please check back when version 1.x is released.
 
@@ -48,7 +48,7 @@ Also be sure that Python 3.11 or higher is installed. If you need to install pyt
 ```python
 from robinhood_client.common.session import FileSystemSessionStorage
 from robinhood_client.data.orders import OrdersDataClient
-from robinhood_client.data.requests import StockOrdersRequest, OptionsOrdersRequest
+from robinhood_client.data.requests import StockOrdersRequest, OptionOrdersRequest
 import pyotp
 
 # Set up session storage
@@ -73,12 +73,9 @@ for order in stock_orders.results:
 for order in stock_orders:
     print(f"Order {order.id}: {order.state}")
 
-# Options client usage
-options_client = OptionsDataClient(session_storage=session_storage)
-options_client.login(username="your_username", password="your_password", mfa_code=totp)
-
-options_request = OptionsOrdersRequest(account_number="your_account_number")
-options_orders = options_client.get_options_orders(options_request)
+# Get options orders using the same client
+options_request = OptionOrdersRequest(account_number="your_account_number")
+options_orders = orders_client.get_options_orders(options_request)
 
 for order in options_orders.results:
     print(f"Options order: {order.chain_symbol} - ${order.premium}")
@@ -106,7 +103,7 @@ for stock in stocks_client.get_historicals(request):
         print(f"{stock.symbol} {bar.begins_at}: ${bar.close_price:.2f}")
 ```
 
-See [stock_data.md](docs/stock_data.md) for everything that is available.
+See [stock_data.md](https://github.com/RvanMiller/robinhood-client/blob/main/docs/stock_data.md) for everything that is available.
 
 ## Examples
 

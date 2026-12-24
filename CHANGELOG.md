@@ -2,7 +2,7 @@
 
 This project follows [Semantic Versioning 2.0](https://semver.org). While it is in major version 0.x, minor versions can have breaking changes.
 
-## 0.4.0 - Unreleased
+## 0.4.0 - 2026-12-24
 
 ### Breaking changes
 
